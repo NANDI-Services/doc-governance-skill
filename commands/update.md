@@ -10,13 +10,12 @@ Corré el chequeo de drift de documentación contra el baseline sellado.
 
 ## Acción
 
-Ejecutá:
+1. Ubicá el skill root usando el bloque de `SKILL.md` → `## Root Invocation Behavior` → `### Cold-start guard`, paso 1. Es la fuente canónica (resuelve vía `bin/which.js`, funciona para plugin, instalación global y `install.sh`); no repliques el snippet acá. La ruta `.ai/skills/...` sólo existe tras `install.sh`, no con el plugin.
+2. Ejecutá:
 
 ```bash
-node .ai/skills/doc-governance-skill/bin/update.js
+node "$SKILL_ROOT/bin/update.js"
 ```
-
-Path note: ajustá al lugar donde esté instalado (`~/.claude/skills/doc-governance-skill/bin/…` si es global).
 
 ## Comportamiento
 
@@ -31,4 +30,4 @@ Por cada `code_file: <path>` en el bloque WARNING, usá la routing table de `SKI
 
 Las entradas `carried_from_seal` en INFO no requieren acción: son archivos cuyo contenido el baseline ya escaneó (típicamente el commit que llevó el propio re-sello).
 
-Al final, emitir el bloque manual (Action Taken / Justification / Persisted Rule) reflejando qué docs actualizaste (o "None" si el user decidió no actuar).
+Al final, emitir el bloque manual (Action Taken / Justification / Persisted Rule) reflejando qué docs actualizaste (o "None" si el user decidió no actuar). Si proponés una `Persisted Rule`, preguntá antes de escribirla en `CLAUDE.md` / `AGENTS.md`.

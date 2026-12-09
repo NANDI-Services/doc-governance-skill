@@ -23,11 +23,11 @@ For heavy audits (rare): run `node .ai/skills/doc-governance-skill/bin/audit.js`
 
 For per-change drift checks: run `node .ai/skills/doc-governance-skill/bin/update.js` and act on the emitted `DOC_GOVERNANCE_UPDATE:` block.
 
-Slash-commands (2 modos, 1 slash por cada modo — instalando como plugin):
-- `/doc-governance-skill`: revisar impacto y opcionalmente sellar un baseline nuevo (te pregunta antes).
+Slash-commands (sólo si además está instalada como plugin):
+- `/doc-governance-skill:review`: revisar impacto y opcionalmente sellar un baseline nuevo (te pregunta antes).
 - `/doc-governance-skill:update`: chequear drift directo desde el último baseline (solo reporta).
 
-Instalada como skill (vía skills.sh) aparece solo `/doc-governance-skill`; para el chequeo de drift decile "corré modo update".
+Instalada como skill (vía skills.sh) aparece solo `/doc-governance-skill`; con este bundle por repo no hay slash: pedilo por frase ("actualizá los docs", "corré modo update").
 
 Always emit the minimal completion block defined in SKILL.md.
 <!-- repo-doc-governance:end -->

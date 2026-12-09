@@ -140,17 +140,22 @@ Both are namespaced as `<plugin>:<subcommand>` because commands files inside a p
 
 For teams that want the skill to travel **inside a specific repo** (patches the repo's `AGENTS.md` with a marker-delimited block, copies runtime into `<repo>/.ai/skills/doc-governance-skill/`), use the local installer:
 
+**Run the installer with the target repo as the current directory**, not from inside this skill's clone (the script refuses to install onto itself). It asks for confirmation when run interactively; pass `--yes` (`-Yes` in PowerShell) to skip the prompt. If `AGENTS.md` already holds the start marker without its end marker, it stops without changing anything.
+
 Linux/macOS:
 ```bash
-chmod +x install.sh uninstall.sh
-./install.sh
+cd /path/to/your/repo
+/path/to/doc-governance-skill/install.sh
 ```
 
 Windows PowerShell:
 ```powershell
+cd C:\path\to\your\repo
 Set-ExecutionPolicy -Scope Process Bypass
-.\install.ps1
+& C:\path\to\doc-governance-skill\install.ps1
 ```
+
+The bundle only takes effect if your agent reads `AGENTS.md` (and can run `node` on `.ai/skills/`). Claude Code natively discovers `CLAUDE.md` and `.claude/skills`; if you rely on it, add a line to your `CLAUDE.md` that points to `AGENTS.md`.
 
 This is **not** an alternative to the user-level install above — it's a separate scenario (bundling for your team's repo).
 
@@ -187,12 +192,17 @@ cd ~ && npx skills add NANDI-Services/doc-governance-skill
 
 **Run it from your home directory, not from inside a project.** `npx skills add` resolves its install target from the current working directory: run inside a repo, it also drops a project-local copy under `<repo>/.agents/skills/`. That copy does not update when you later upgrade from elsewhere, and a stale one competing with your user-level install is exactly the split this skill's `bin/which.js` exists to detect. If you already did this, `which.js --verbose` will list both — delete the project-local one unless you meant to pin it.
 
-**Team bundling:** pull the skill repo and re-run `./install.sh` (or `install.ps1`). Both are idempotent — re-running is the update.
+**Team bundling:** pull the skill repo and re-run `install.sh` (or `install.ps1`) from the target repo. Both are idempotent — re-running is the update.
 
 ### Confirming the update landed
 
+Run `which.js` from any copy you have; the location depends on how you installed:
+
 ```bash
-node ~/.claude/skills/doc-governance-skill/bin/which.js --verbose
+# plugin: ~/.claude/plugins/cache/<marketplace>/doc-governance-skill/<version>/bin/which.js
+# skills.sh: ~/.claude/skills/doc-governance-skill/bin/which.js
+# team bundling: .ai/skills/doc-governance-skill/bin/which.js
+node <skill-root>/bin/which.js --verbose
 ```
 
 Lists every installed copy with its version, marks the one that will run, and warns if an older copy is still sitting around — an upgrade does not always remove the previous one, and when two coexist the results depend on which resolves first. `claude plugin list` also reports the version.
@@ -201,7 +211,7 @@ To ask a specific copy directly:
 
 ```bash
 node <skill-root>/bin/update.js --version
-# doc-governance-skill 0.9.2 (/home/you/.claude/skills/doc-governance-skill)
+# doc-governance-skill 0.9.5 (/home/you/.claude/skills/doc-governance-skill)
 ```
 
 ### What "latest" means here
@@ -213,7 +223,7 @@ Releases are cut from `main`, and installs resolve against `main` — not agains
 If your `.doc-governance/map.md` was sealed by an older version, the next Update run says so:
 
 ```text
-tool_version: 0.9.2 (baseline sealed with 0.8.0)
+tool_version: 0.9.5 (baseline sealed with 0.8.0)
 ```
 
 That alone is informational. It escalates to a **Warning** when the version gap crosses a release that changed which files get scanned — then the baseline is not merely old, it maps a different set of files, and a re-seal (`bin/audit.js`) is required before the report can be trusted.
@@ -232,13 +242,13 @@ The skill ships two executable modes invoked by human intent — no runtime slas
 
 **Audit** (heavy, occasional) — run once to seal a baseline of the repo's documentation structure and code-doc references:
 ```bash
-node .ai/skills/doc-governance-skill/bin/audit.js
+node "$SKILL_ROOT/bin/audit.js"
 git add .doc-governance/map.md && git commit -m "Seal doc-governance baseline"
 ```
 
 **Update** (lightweight, per-change) — diff the current working tree against the sealed SHA, cross-reference changed paths against the map, and emit a drift punch list:
 ```bash
-node .ai/skills/doc-governance-skill/bin/update.js
+node "$SKILL_ROOT/bin/update.js"
 ```
 
 On the first run without `.doc-governance/map.md`, Update auto-creates the baseline sealed to current `git HEAD` and emits an `Info: baseline_auto_sealed` entry — commit the map to persist it. Subsequent runs diff against that SHA.
@@ -248,15 +258,15 @@ Update accepts optional overrides: `--since <ref>` (diff against a different git
 **Which copy am I running? (0.9.1).** Nothing stops several copies of the skill from coexisting — a plugin-cache entry that survived an upgrade, a user-level install, a vendored drop under `.ai/` or `.agents/`. They can be different versions, and the results differ accordingly.
 
 ```bash
-node .ai/skills/doc-governance-skill/bin/update.js --version   # version + absolute path of this copy
-node .ai/skills/doc-governance-skill/bin/which.js --verbose    # every copy found, with a warning if versions differ
+node "$SKILL_ROOT/bin/update.js" --version   # version + absolute path of this copy
+node "$SKILL_ROOT/bin/which.js" --verbose    # every copy found, with a warning if versions differ
 ```
 
 Every Update report also carries a `tool_version:` line in its header, so any output can be traced back to the copy that produced it. `bin/which.js` with no flags prints the copy that *should* run (highest version) — that is what the skill's own root-discovery step uses.
 
 **Baseline integrity (0.9.0).** Update compares the version that sealed the map against its own. If the gap crosses a release that changed which files get scanned, it fails with `baseline_version_drift` — the baseline is not just old, it maps a different set of files, and two installed copies of the skill will give different answers on the same repo. Re-sealing clears it permanently. Re-sealing is also safe to do mid-change: Audit records the content of everything uncommitted at seal time, so the commit that carries the new map reports `carried_from_seal`, not drift.
 
-Path note: both commands assume the skill installed at `.ai/skills/doc-governance-skill/` (per-repo default). Adjust to `~/.claude/skills/doc-governance-skill/bin/…` for a global install.
+Path note: `$SKILL_ROOT` is the skill root. Resolve it with the block in `SKILL.md` (`## Root Invocation Behavior` → `### Cold-start guard`, step 1), which works for the plugin cache, `~/.claude/skills/` and a per-repo `install.sh` copy (`.ai/skills/doc-governance-skill/`).
 
 Example output when one changed code file is referenced by a doc:
 ```text
@@ -353,9 +363,9 @@ Do not update docs for behavior-neutral edits:
 - This skill does not fetch remote content, execute arbitrary commands, or modify files outside repository-scoped install targets.
 
 ## Uninstall and Maintenance
-Uninstall local installation:
+Uninstall local installation (run it from the repo you installed into; add `--yes` to skip the prompt):
 ```bash
-./uninstall.sh
+cd <target-repo> && /path/to/doc-governance-skill/uninstall.sh
 ```
 
 Looking for how to upgrade an existing install? See [Updating](#updating).
@@ -389,20 +399,24 @@ npx skills add NANDI-Services/doc-governance-skill --list
 ```
 
 ### 3. Validate Install + Uninstall Flow Locally
+Run from a scratch repo, not from this checkout (the installer refuses to install onto itself):
 ```bash
-./install.sh
-./install.sh   # idempotence check
-./uninstall.sh
-./uninstall.sh # idempotence check
+SKILL=$PWD && cd "$(mktemp -d)" && git init -q
+"$SKILL/install.sh" --yes
+"$SKILL/install.sh" --yes   # idempotence check
+"$SKILL/uninstall.sh" --yes
+"$SKILL/uninstall.sh" --yes # idempotence check
 ```
 
 ### 4. Validate AGENTS Block Management
+From the same scratch repo:
 ```bash
-./install.sh
+"$SKILL/install.sh" --yes
 grep -n 'repo-doc-governance:start' AGENTS.md
 grep -n 'repo-doc-governance:end' AGENTS.md
-./uninstall.sh
+"$SKILL/uninstall.sh" --yes
 ```
+If `AGENTS.md` has the start marker but no end marker, both scripts stop and change nothing; fix the markers and re-run.
 
 ## Publishing Readiness
 Current repo is publication-oriented when these conditions pass:

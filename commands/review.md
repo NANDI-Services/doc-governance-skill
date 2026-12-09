@@ -40,7 +40,7 @@ Resolvé `SKILL_ROOT` como en el paso 1 de arriba, leé `"$SKILL_ROOT/SKILL.md"`
 3. Por cada Warning, decidí si el doc referenciado necesita update real o si es un match espurio.
 4. Aplicá updates mínimos solo a los docs que lo requieran, siguiendo la routing table del `SKILL.md` (`## Document Routing By Type`).
 5. Al final, ofrecé opcionalmente re-sellar el baseline con `bin/audit.js` (preguntá antes).
-6. Emitir el bloque manual (`Action Taken` / `Justification` / `Persisted Rule`).
+6. Emitir el bloque manual (`Action Taken` / `Justification` / `Persisted Rule`). Una `Persisted Rule` se propone y se escribe en `CLAUDE.md` / `AGENTS.md` sólo si el user confirma.
 
 ## Diferencia con `:update`
 

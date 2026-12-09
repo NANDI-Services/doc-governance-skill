@@ -5,5 +5,8 @@
   "author": {
     "name": "NANDI Services",
     "email": "contact@nandi.com.ar"
-  }
+  },
+  "homepage": "https://github.com/NANDI-Services/doc-governance-skill",
+  "repository": "https://github.com/NANDI-Services/doc-governance-skill",
+  "license": "MIT"
 }

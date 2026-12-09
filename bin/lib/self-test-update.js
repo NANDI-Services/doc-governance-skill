@@ -483,6 +483,70 @@ function demoReleasePreflightRefuses() {
   }
 }
 
+// install.sh / uninstall.sh must never eat the user's AGENTS.md. The old awk
+// dropped everything after the start marker when the end marker was missing, so
+// a hand-edited file lost its tail. Each case runs the real script in a throwaway
+// git repo (never in this checkout).
+const INSTALL_SH = path.join(__dirname, '..', '..', 'install.sh').replace(/\\/g, '/');
+const UNINSTALL_SH = path.join(__dirname, '..', '..', 'uninstall.sh').replace(/\\/g, '/');
+const M_START = '<!-- repo-doc-governance:start -->';
+const M_END = '<!-- repo-doc-governance:end -->';
+
+function runStatus(cmd, args, cwd) {
+  try { return { status: 0, out: run(cmd, args, cwd) }; }
+  catch (e) { return { status: e.status, out: (e.stdout || '') + (e.stderr || '') }; }
+}
+
+function demoInstallScriptsSafety() {
+  const tmp = initRepo('doc-gov-uninstall-');
+  const clone = initRepo('doc-gov-selfclone-');
+  try {
+    const agents = path.join(tmp, 'AGENTS.md');
+    const skillDir = path.join(tmp, '.ai', 'skills', 'doc-governance-skill');
+
+    // 1. Start marker without end marker: uninstall must refuse and touch nothing.
+    const broken = '# Mine\n\nkeep-before\n' + M_START + '\nblock body\nkeep-after-1\nkeep-after-2\n';
+    fs.writeFileSync(agents, broken);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), 'x\n');
+    let r = runStatus('bash', [UNINSTALL_SH, '--yes'], tmp);
+    assert.notStrictEqual(r.status, 0, 'uninstall with an unterminated block must fail\n---\n' + r.out);
+    assert(/end marker/i.test(r.out), 'the message must name the missing end marker\n---\n' + r.out);
+    assert.strictEqual(fs.readFileSync(agents, 'utf8'), broken, 'AGENTS.md must be byte-identical after a refused uninstall');
+    assert(fs.existsSync(skillDir), 'a refused uninstall must not delete the installed skill dir');
+
+    // 2. Same guard on install: re-installing over an unterminated block must not truncate.
+    r = runStatus('bash', [INSTALL_SH, '--yes'], tmp);
+    assert.notStrictEqual(r.status, 0, 'install with an unterminated block must fail\n---\n' + r.out);
+    assert.strictEqual(fs.readFileSync(agents, 'utf8'), broken, 'AGENTS.md must be byte-identical after a refused install');
+
+    // 3. Well-formed block: removed, surrounding content kept.
+    const good = '# Mine\n\nkeep-before\n' + M_START + '\nblock body\n' + M_END + '\nkeep-after\n';
+    fs.writeFileSync(agents, good);
+    r = runStatus('bash', [UNINSTALL_SH, '--yes'], tmp);
+    assert.strictEqual(r.status, 0, 'uninstall of a well-formed block must succeed\n---\n' + r.out);
+    assert.strictEqual(fs.readFileSync(agents, 'utf8'), '# Mine\n\nkeep-before\nkeep-after\n', 'only the marked block may go');
+    assert(!fs.existsSync(skillDir), 'uninstall must remove the installed skill dir');
+
+    // 4. install.sh run from inside the skill's own clone must refuse (it would
+    // install the skill onto itself and rewrite its tracked AGENTS.md).
+    fs.mkdirSync(path.join(clone, 'templates'));
+    fs.mkdirSync(path.join(clone, 'bin'));
+    fs.copyFileSync(path.join(__dirname, '..', '..', 'install.sh'), path.join(clone, 'install.sh'));
+    fs.copyFileSync(path.join(__dirname, '..', '..', 'templates', 'AGENTS.append.md'), path.join(clone, 'templates', 'AGENTS.append.md'));
+    fs.writeFileSync(path.join(clone, 'SKILL.md'), 'x\n');
+    r = runStatus('bash', ['install.sh', '--yes'], clone);
+    assert.notStrictEqual(r.status, 0, 'self-install must fail\n---\n' + r.out);
+    assert(!fs.existsSync(path.join(clone, '.ai')), 'a refused self-install must create nothing');
+    assert(!fs.existsSync(path.join(clone, 'AGENTS.md')), 'a refused self-install must not write AGENTS.md');
+
+    console.log('ok  install/uninstall — refuse an unterminated marker block and a self-install');
+  } finally {
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
+    try { fs.rmSync(clone, { recursive: true, force: true }); } catch {}
+  }
+}
+
 demo();
 demoIgnore();
 demoVersionDrift();
@@ -493,3 +557,4 @@ demoWhich();
 demoVersionFilesAgree();
 demoReleaseDryRun();
 demoReleasePreflightRefuses();
+demoInstallScriptsSafety();

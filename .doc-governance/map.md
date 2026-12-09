@@ -1,8 +1,12 @@
 <!-- doc-governance:map v1 -->
-sealed_sha: e7a4148511dd47bfd6cb218d9ba5647ae3ab65b6
-sealed_at: 2026-08-07T01:36:59.726Z
-tool_version: 0.9.5
-sealed_dirty: []
+sealed_sha: 9f0d82429e461a0e483185169b4d3da33289bffe
+sealed_at: 2026-12-09T06:34:05.211Z
+tool_version: 0.9.6
+sealed_dirty:
+  - 63cdc0a0940dba0d697956b4c27a48da44022631 .claude-plugin/plugin.json
+  - 9a26e1945be72bf40b772d1c97107a0aa0454945 CHANGELOG.md
+  - 8a932d5dde2d1f1e149e5abb022141cd6212f452 SKILL.md
+  - fb8b855e52ba1c90f207c362fe3e9a08fcfb600c bin/lib/version.js
 
 ## Inventory
 
@@ -20,6 +24,7 @@ code_refs:
 title: Changelog
 headings:
   - H1: Changelog
+  - H2: [0.9.6] - 2026-12-09
   - H2: [0.9.5] - 2026-08-07
   - H3: Fixed
   - H3: Notes
@@ -229,7 +234,8 @@ headings:
   - H2: Commit and Review Guidance
   - H2: Security-Sensitive Changes
   - H2: Code of Conduct
-code_refs: []
+code_refs:
+  - install.sh
 
 ### README.md
 title: repo-doc-governance
@@ -269,12 +275,13 @@ headings:
   - H2: License
   - H2: Lessons Learned
 code_refs:
-  - ./install.sh
   - .agents/
   - .ai/
+  - .ai/skills/
   - .ai/skills/doc-governance-skill/
   - .claude-plugin/marketplace.json
   - .claude-plugin/plugin.json
+  - .claude/skills
   - .doc-governance/map.md
   - /doc-governance-skill
   - AGENTS.md
@@ -305,6 +312,7 @@ code_refs:
   - templates/AGENTS.append.md
   - templates/pre-commit-doc-check.sh
   - uninstall.sh
+  - which.js
 
 ### RELEASE_CHECKLIST.md
 title: Release Checklist
@@ -443,6 +451,7 @@ headings:
 code_refs:
   - .agents
   - .ai
+  - .ai/skills/...
   - .ai/skills/doc-governance-skill/
   - .claude
   - .doc-governance/ignore
@@ -497,6 +506,8 @@ headings:
   - H2: Diferencia con `:update`
 code_refs:
   - .doc-governance/map.md
+  - AGENTS.md
+  - CLAUDE.md
   - SKILL.md
   - bin/audit.js
   - bin/update.js
@@ -510,8 +521,13 @@ headings:
   - H2: Comportamiento
   - H2: Después de correr
 code_refs:
+  - .ai/skills/...
   - .doc-governance/map.md
+  - AGENTS.md
+  - CLAUDE.md
   - SKILL.md
+  - bin/which.js
+  - install.sh
 
 ### docs/plan.md
 title: Plan — doc-governance-skill v0.2 (audit + update dual-mode)

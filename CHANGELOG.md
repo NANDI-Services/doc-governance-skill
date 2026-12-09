@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.6] - 2026-12-09
+
+- Merge pull request #5 from NANDI-Services/fix/audit-findings
+- fix: plugin paths, safe install/uninstall, ask before persisting rules
+
 ## [0.9.5] - 2026-08-07
 
 ### Fixed

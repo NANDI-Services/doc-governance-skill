@@ -1,7 +1,7 @@
 ---
 name: doc-governance-skill
 description: Use when the user asks to review or update docs, or asks "docs impact?" / "actualizá los docs" / "revisá docs", after changes to setup, API, CI/CD, security, architecture or workflow. Decides which docs are affected and routes the update to the right file.
-version: 0.9.5
+version: 0.9.6
 ---
 
 # Repo Doc Governance

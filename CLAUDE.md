@@ -86,7 +86,7 @@ The script also runs `node bin/audit.js` and commits the refreshed `.doc-governa
 ## Common Tasks
 
 - Validate a release candidate: run through `RELEASE_CHECKLIST.md`.
-- Test install idempotence: `./install.sh && ./install.sh && ./uninstall.sh && ./uninstall.sh`.
+- Test install idempotence in a scratch repo (`install.sh` refuses to run inside this checkout): `S=$PWD; cd "$(mktemp -d)" && git init -q && "$S/install.sh" --yes && "$S/install.sh" --yes && "$S/uninstall.sh" --yes && "$S/uninstall.sh" --yes`. The unterminated-marker and self-install refusals are covered by `demoInstallScriptsSafety` in `bin/lib/self-test-update.js`.
 - Reproduce the update-mode warning path: touch a code file referenced by any doc, `node bin/update.js`, expect exit 1.
 
 ## Skills.sh Publishing (fallback path)

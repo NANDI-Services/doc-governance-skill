@@ -28,14 +28,17 @@ bash -n templates/pre-commit-doc-check.sh
 npx skills add . --list
 ```
 
-Optional idempotence check:
+Optional idempotence check (run it in a scratch repo; `install.sh` refuses to install onto this checkout):
 
 ```bash
-./install.sh
-./install.sh
-./uninstall.sh
-./uninstall.sh
+SKILL=$PWD && cd "$(mktemp -d)" && git init -q
+"$SKILL/install.sh" --yes
+"$SKILL/install.sh" --yes
+"$SKILL/uninstall.sh" --yes
+"$SKILL/uninstall.sh" --yes
 ```
+
+Also run `node bin/lib/self-test-update.js`; it covers the install/uninstall refusals.
 
 For Windows script syntax checks, use a PowerShell parser check or run install.ps1 with process-scoped execution policy.
 

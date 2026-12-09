@@ -253,7 +253,7 @@ node .ai/skills/doc-governance-skill/bin/update.js
 
 **Self-test dentro del propio repo del skill:**
 ```bash
-cd C:/Users/ezesc/Github/doc-governance-skill
+cd <path-to>/doc-governance-skill
 node bin/audit.js
 cat .doc-governance/map.md
 # → debe listar SKILL.md, README.md, AGENTS.md, ROADMAP.md, etc.

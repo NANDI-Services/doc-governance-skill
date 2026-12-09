@@ -1,3 +1,5 @@
+param([switch]$Yes)
+
 $ErrorActionPreference = 'Stop'
 
 $SkillName = 'doc-governance-skill'
@@ -14,8 +16,8 @@ try {
 $DestDir = Join-Path $RepoRoot ".ai/skills/$SkillName"
 $SkillsBase = Join-Path $RepoRoot '.ai/skills'
 $AgentsFile = Join-Path $RepoRoot 'AGENTS.md'
-$MarkerStart = "<!-- $MarkerName:start -->"
-$MarkerEnd = "<!-- $MarkerName:end -->"
+$MarkerStart = "<!-- ${MarkerName}:start -->"
+$MarkerEnd = "<!-- ${MarkerName}:end -->"
 $AgentsTemplate = Join-Path $ScriptDir 'templates/AGENTS.append.md'
 
 function Fail([string]$Message) {
@@ -39,6 +41,28 @@ if ($templateContent -notmatch [regex]::Escape($MarkerStart)) {
 }
 if ($templateContent -notmatch [regex]::Escape($MarkerEnd)) {
     Fail "Template missing end marker: $MarkerEnd"
+}
+
+if ((Resolve-Path -Path $RepoRoot).Path -eq (Resolve-Path -Path $ScriptDir).Path) {
+    Fail "Target repo is this skill's own checkout ($RepoRoot); it would install onto itself and rewrite its tracked AGENTS.md. Run it from the repo you want to install into: cd <target-repo>; & '$ScriptDir\install.ps1'"
+}
+
+if (Test-Path -Path $AgentsFile -PathType Leaf) {
+    # A start marker with no end marker after it would make Remove-ExistingBlock
+    # leave the block in place and append a second one; refuse instead.
+    $existing = Get-Content -Path $AgentsFile -Raw
+    $startIdx = $existing.IndexOf($MarkerStart)
+    if ($startIdx -ge 0 -and $existing.IndexOf($MarkerEnd, $startIdx) -lt 0) {
+        Fail "Found '$MarkerStart' in $AgentsFile but no end marker '$MarkerEnd'. Nothing was changed. Add the end marker after the block (or delete the start marker), then re-run."
+    }
+}
+
+if (-not $Yes -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+    $reply = Read-Host "[$SkillName] This will install into $DestDir and edit $AgentsFile. Continue? [y/N]"
+    if ($reply -notmatch '^(y|yes)$') {
+        Write-Host 'Aborted.'
+        exit 1
+    }
 }
 
 New-Item -ItemType Directory -Force -Path $SkillsBase | Out-Null

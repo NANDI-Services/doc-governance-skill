@@ -1,6 +1,6 @@
 ---
 name: doc-governance-skill
-description: Decide doc-impact after meaningful code, config, CI/CD, security, architecture, API, or workflow changes, route updates to the right files, and avoid activation for cosmetic-only or behavior-neutral edits.
+description: Use when the user asks to review or update docs, or asks "docs impact?" / "actualizá los docs" / "revisá docs", after changes to setup, API, CI/CD, security, architecture or workflow. Decides which docs are affected and routes the update to the right file.
 version: 0.9.5
 ---
 
@@ -117,7 +117,7 @@ Action Taken: [README.md | AGENTS.md | CLAUDE.md | CONTRIBUTING.md | SECURITY.md
 Justification: [one clear sentence]
 Persisted Rule: [rule to append to CLAUDE.md or AGENTS.md if the change reveals a routing or update policy worth carrying forward; else "None"]
 
-`Persisted Rule` defaults to `None`. Emit a non-None value only when the change reveals a durable policy — e.g. "New CI jobs always update OPERATIONS.md rollback section". The agent applies it by editing `CLAUDE.md` or `AGENTS.md` in the same task.
+`Persisted Rule` defaults to `None`. Emit a non-None value only when the change reveals a durable policy — e.g. "New CI jobs always update OPERATIONS.md rollback section". Never edit `CLAUDE.md` or `AGENTS.md` on your own to apply it: those files are the user's persistent configuration. Show the proposed rule, ask `¿Lo agrego a CLAUDE.md / AGENTS.md? [y/N]`, and edit only after an explicit yes.
 
 ### When to emit which format
 - **Agent-driven decision flow (manual routing)**: emit the `Action Taken` / `Justification` / `Persisted Rule` block above.
@@ -134,10 +134,10 @@ Invoke when the human asks for a documentation map, a repo audit, or uses phrase
 
 Command:
 ```bash
-node .ai/skills/doc-governance-skill/bin/audit.js
+node "$SKILL_ROOT/bin/audit.js"
 ```
 
-Path note: the command assumes the skill installed at `.ai/skills/doc-governance-skill/` (per-repo default from `install.sh`). Adjust to `~/.claude/skills/doc-governance-skill/bin/…` for a global install, or wherever the skill lives in your setup.
+Path note: `$SKILL_ROOT` is resolved by the block in `## Root Invocation Behavior` → `### Cold-start guard`, step 1. It finds the right copy whether the skill came from the plugin cache, `~/.claude/skills/`, or a per-repo `install.sh` (`.ai/skills/doc-governance-skill/`). Do not hardcode `.ai/skills/...`: that path only exists after `install.sh`.
 
 Behavior:
 <!-- exclude-dirs:start -->
@@ -157,10 +157,10 @@ Invoke when the human asks for a doc-drift check, uses phrases like "update docs
 
 Command:
 ```bash
-node .ai/skills/doc-governance-skill/bin/update.js
+node "$SKILL_ROOT/bin/update.js"
 ```
 
-Path note: same as Audit Mode — adjust the path to your install location.
+Path note: same as Audit Mode — resolve `$SKILL_ROOT` with the canonical block first.
 
 Optional overrides:
 - `--since <ref>` — diff against a specific git ref instead of the sealed SHA.
@@ -206,6 +206,7 @@ test -f .doc-governance/map.md && echo "map exists" || echo "no map"
    ```bash
    ROOT=$(find ~/.claude/plugins/cache/*/doc-governance-skill -name 'SKILL.md' -not -path '*/node_modules/*' 2>/dev/null | head -1 | xargs -r dirname)
    [ -n "$ROOT" ] || ROOT=~/.claude/skills/doc-governance-skill
+   [ -f "$ROOT/bin/which.js" ] || ROOT=.ai/skills/doc-governance-skill
    SKILL_ROOT=$(node "$ROOT/bin/which.js" 2>/dev/null) || SKILL_ROOT=$ROOT
    ```
 
